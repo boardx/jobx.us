@@ -1,0 +1,18 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "jobx-us-observer",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["11,26,41,56 * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jobx-us",
+      "database_id": "56eeeabf-e3ae-40ba-867b-fe09322d8f3c",
+      "migrations_dir": "../migrations"
+    }
+  ]
+}

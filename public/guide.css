@@ -1,0 +1,25 @@
+.gb,.gb-bar{width:min(1080px,90%);margin:auto}
+.gb-detail{max-width:780px}
+.gb-bar{display:flex;align-items:center;gap:clamp(14px,3vw,36px);padding-block:21px;font-size:14px;font-weight:600}
+.gb-bar a:first-child{margin-right:auto}
+.gb{padding:48px 0 64px;overflow-wrap:anywhere}
+.gb a:not(.btn),.gb-intro span{color:#214fd9;font-weight:600}
+.gb a:not(.btn):hover,.gb-bar a:hover{text-decoration:underline}
+.gb-intro{margin:18px 0 36px}
+.gb-intro h1{margin:12px 0 16px}
+.gb-intro p{font-size:19px;max-width:700px}
+.gb h2{font-size:26px}
+.gb h3{font-size:20px;line-height:1.4}
+.gb section{margin-top:38px}
+.gb article{padding:25px 0;border-bottom:1px solid var(--line)}
+.gb .gb-case,.gb-grid article{background:var(--soft);border-radius:16px;padding:clamp(18px,3vw,32px);border:1px solid #dce6fc}
+.gb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.gb-grid article{display:flex;align-items:flex-start;flex-direction:column;background:#fff;gap:16px}
+.gb-grid h2{font-size:17px}
+.gb-grid h3{font-size:24px}
+.gb-grid .gb-stat{margin-top:auto;border-top:1px solid var(--line);padding-top:12px;width:100%}
+.gb p,.gb small{margin-top:10px}
+.gb small{display:block}
+.gb blockquote{border-left:3px solid var(--blue);margin:18px 0;padding-left:20px;font-size:18px;line-height:1.6}
+.gb .btn{display:inline-flex;white-space:normal;text-align:center;margin-top:12px;height:auto;min-height:46px;padding:12px 18px}
+@media(max-width:740px){.gb-grid{grid-template-columns:1fr}.gb-bar{font-size:13px;flex-wrap:wrap}.gb{padding:26px 0}.gb-intro h1{font-size:33px}}

@@ -1,0 +1,44 @@
+{
+  "name": "jobx-us",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.16"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "types": "wrangler types",
+    "check": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json",
+    "test": "node --import tsx --test test/*.test.ts",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "db:remote": "wrangler d1 migrations apply DB --remote",
+    "seed": "node --import tsx scripts/seed.ts",
+    "dev": "npm run build && wrangler dev --local --test-scheduled --ip 127.0.0.1 --port 8792",
+    "ops": "node scripts/ops.mjs",
+    "deploy": "npm run build && npm run check && npm test && wrangler deploy --minify",
+    "smoke": "node scripts/smoke.mjs",
+    "verify:e2e": "node scripts/verify-e2e.mjs",
+    "verify:cloud": "node scripts/check-cloud.mjs",
+    "verify:kit": "node scripts/live-kit.mjs",
+    "kit:metrics": "node scripts/kit-metrics.mjs",
+    "study": "node scripts/pricing-study.mjs --check && node scripts/research.mjs && node scripts/check-research.mjs",
+    "format": "prettier --write src web scripts test"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "lucide": "^1.96.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "stripe": "^23.4.0"
+  }
+}

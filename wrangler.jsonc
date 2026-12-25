@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "jobx-us",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [
+    {"pattern": "jobx.us", "custom_domain": true},
+    {"pattern": "www.jobx.us", "custom_domain": true}
+  ],
+  "assets": {"directory":"./dist", "binding":"ASSETS"},
+  "d1_databases": [
+    {"binding":"DB", "database_name":"jobx-us","database_id":"56eeeabf-e3ae-40ba-867b-fe09322d8f3c"}
+  ],
+  "ai": {"binding":"AI"},
+  "vars": {"JOBX_KIT_SHA256":"93e982eaf5f9a1df41eaebc6eeab51f001d92b6083bf46183e1f1afd77bd9a7d"},
+  "triggers": {"crons":["30 2,8,14,20 * * *", "7,22,37,52 * * * *"]},
+  "observability":{"enabled":true,"head_sampling_rate":0.1,"logs":{"invocation_logs":false}}
+}
