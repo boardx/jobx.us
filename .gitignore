@@ -1,0 +1,34 @@
+node_modules/
+.wrangler/
+.local/
+.env*
+.dev.vars*
+dist/
+.DS_Store
+*.log
+test-results/
+
+# Local deliverables, production evidence and commercial research
+/output/
+/docs/releases/
+/docs/pitch/
+/docs/lab/
+/docs/JobX-2027.xlsx
+/docs/business-2027.md
+/docs/revenue-2027.csv
+/scripts/a17-demo.mjs
+/scripts/lab-template.html
+/scripts/pricing-study.mjs
+/scripts/economics.mjs
+/scripts/thresholds.mjs
+/scripts/research.mjs
+/scripts/check-research.mjs
+
+# Private catalogue imports, database snapshots and credentials
+/private/
+*.sqlite*
+*.db
+*.pem
+*.key
+*.private.*
+/public/????????????????????????????????.txt
