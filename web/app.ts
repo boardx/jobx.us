@@ -60,7 +60,7 @@ function filters() {
     ${group('Work model', 'workplace', workplaces.slice(0, 3))}
     ${group('Job category', 'category', categories)}
     ${group('Job type', 'type', employment)}
-    <details open><summary>Compensation ${icon('ChevronDown', 16)}</summary><label><input type="checkbox" data-filter="salary" value="yes" ${params.has('salary') ? 'checked' : ''}>Salary listed</label></details><a href="/kit?via=board" class="employer-cta">Hiring an AI team?<strong>View interview kit ${icon('ArrowRight', 14)}</strong></a>`
+    <details open><summary>Compensation ${icon('ChevronDown', 16)}</summary><label><input type="checkbox" data-filter="salary" value="yes" ${params.has('salary') ? 'checked' : ''}>Salary listed</label></details><a href="/kit?via=board" class="employer-cta">Hiring an AI team?<strong>Preview an interview plan ${icon('ArrowRight', 14)}</strong></a>`
 }
 function saveButton(id: string) {
   const on = saved.includes(id)

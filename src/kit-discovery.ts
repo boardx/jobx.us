@@ -77,6 +77,38 @@ const guides: Guide[] = [
     example: 'I would hold all four retention claims and sample four routine replies across the batch. If one sample fails, the evidence is one defect in four inspected routine cases. Twelve routine cases remain unchecked. I would flag related replies and ask the documentation owner to approve a corrected example before release.',
     check: 'Have the next reviewer account for all twenty drafts, including unresolved ones, without seeing customer records.',
   },
+  {
+    slug: 'ai-evaluation-analyst',
+    role: 'AI Evaluation Analyst',
+    focus: 'Evaluation quality',
+    workflow: 'Evaluate answers to invoice questions when review coverage differs across vendors.',
+    titles: ['evaluation analyst','evaluation engineer','model evaluation','ai evaluator','evals engineer'],
+    headline: 'Can the team trust a 98% pass rate?',
+    context: 'Two batches contain 50 invoice questions each. A reviewer checks every answer in the first batch and 10 flagged answers in the second. The checks find one mistake in each batch. A dashboard divides two errors by all 100 questions.',
+    questions: [
+      ['What would you put on the dashboard?', 'Which answers have no independent check?', 'Uses 58 correct out of 60 reviewed and identifies 40 unanswered checks.'],
+      ['How would you compare vendors?', 'Flagged questions may be harder. What does that change?', 'Separates the sampling rules and proposes a comparable check for both batches.'],
+      ['What should be fixed first?', 'One error is punctuation. The other changes a due date.', 'Distinguishes severity, contains the consequential error and names a follow-up test.'],
+    ],
+    example: 'I would report one error out of 50 in the complete batch and one out of 10 among flagged answers. I cannot estimate the second batch from those flagged cases alone. I would audit a random selection of the remaining 40 and keep the due date field under human review.',
+    check: 'Ask the analyst to label each denominator and describe one result that would change their recommendation.',
+  },
+  {
+    slug: 'ai-implementation-specialist',
+    role: 'AI Implementation Specialist',
+    focus: 'Integration design',
+    workflow: 'Resolve a calendar conflict after two rooms were displayed as available to a customer.',
+    titles: ['implementation specialist','implementation engineer','implementation consultant','implementation manager'],
+    headline: 'Two rooms appear available. Can you confirm either?',
+    context: 'A training coordinator asks for a quiet room for eight people on Friday. The calendar shows two rooms free. One seats six. The other has no capacity listed. The integration last refreshed yesterday.',
+    questions: [
+      ['What can you tell the coordinator now?', 'The coordinator needs a response in five minutes.', 'Distinguishes a status update from confirmation and gives a specific next check.'],
+      ['Which records would you request?', 'The room directory and calendar disagree.', 'Names an owner for capacity, checks current availability and avoids collecting attendee details.'],
+      ['How would you test a fix?', 'A room is booked between lookup and confirmation.', 'Tests a conflicting reservation and expects a clear fallback without double booking.'],
+    ],
+    example: 'I would rule out the six-seat room. I would tell the coordinator the second room is unconfirmed and give a time for my next update. I would verify its capacity with facilities and check the live calendar before asking the authorized organizer to reserve it.',
+    check: 'Ask for one message the coordinator could act on and a separate technical note that avoids attendee data.',
+  },
 ]
 export const guidePaths: string[] = [root, ...guides.map(g=>root+'/'+g.slug)]
 
@@ -84,8 +116,8 @@ function esc(s:string) {
   return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 }
 function offer(g:Guide) {
-  const params = new URLSearchParams({ via:'guide', role:g.role, focus:g.focus, workflow:g.workflow })
-  return '<a class="btn" href="/kit?'+esc(params.toString())+'">Build this interview kit · $499</a>'
+  const params = new URLSearchParams({ via:'guide', track:g.slug })
+  return '<a class="btn" href="/kit?'+esc(params.toString())+'">Preview the free 45-minute plan</a>'
 }
 
 type Signal = { n:number; employers:number; refreshed:string; id:string; title:string; company:string }
@@ -120,14 +152,14 @@ export async function guidePage(path:string,db:D1Database):Promise<Response> {
     <a href="${root}">← All interview guides</a>
     <div class="gb-intro"><span>${g.focus} · 15-minute interview</span>
     <h1>${g.role} interview questions</h1><p>${g.headline}</p></div>
-    <section class="gb-case"><h2>The scenario</h2><p>${g.context}</p><small>Fictional exercise. No real client data or implementation required.</small></section>
-    <section><h2>Three questions for the panel</h2>
+    <p><a href="#panel">Jump to the three questions ↓</a></p><section class="gb-case"><h2>The scenario</h2><p>${g.context}</p><small>Fictional exercise. No real client data or implementation required.</small></section>
+    <section id="panel"><h2>Three questions for the panel</h2>
     <p>Read the scenario aloud or offer it in writing. Allow four minutes per question and three for the close. Use the same prompts across the round.</p>
     ${g.questions.map(([q,follow,evidence],i)=>`<article><h3>${i+1}. ${q}</h3><p><strong>Follow-up</strong> · ${follow}</p><p><strong>Listen for</strong> · ${evidence}</p></article>`).join('')}</section>
     <section><h2>One possible answer</h2><blockquote>${g.example}</blockquote><p>${g.check}</p></section>
     <section><h2>Close with evidence</h2><p>Record one decision, the evidence the participant used and one unanswered question. Compare notes independently before discussing. Accept other solutions that address the same risks.</p></section>
     <section class="gb-case"><h2>Related roles on JobX</h2>${stats[0]}<p>We count published links from indexed employer feeds. Multiple locations can share an opening. The examples above are independent of the employers listed.</p></section>
-    <section><h2>Run the full 45-minute exercise</h2><p>The role kit includes a candidate handout, 12 replayable cases, a private interviewer guide and a rubric for human review.</p>${offer(g)}</section>`
+    <section><h2>Run a 45-minute interview</h2><p>Get a free panel agenda without an email. The $499 kit adds a candidate handout, 12 replayable cases and a private guide for human review.</p>${offer(g)}</section>`
     :`
     <div class="gb-intro"><span>For hiring teams · Free guides</span><h1>AI interview guides</h1><p>${desc}</p></div>
     <div class="gb-grid">${guides.map((x,i)=>`<article><h2><a href="${root}/${x.slug}">${x.role} →</a></h2>

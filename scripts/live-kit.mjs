@@ -55,17 +55,22 @@ try {
   const paths = await page
     .locator('a[href*="/interview-guides/"]')
     .evaluateAll((links) => Array.from(new Set(links.map((a) => new URL(a.href).pathname))))
-  assert(paths.length >= 3)
+  assert.equal(paths.length, 6)
   results.guides = paths
   await shot('guides')
-  await open(paths[0])
-  const cta = page.locator('a[href*="/kit?"]').first()
-  const next = await cta.getAttribute('href')
-  assert.equal(new URL(next, base).origin, base)
-  assert.equal(new URL(next, base).pathname, '/kit')
-  await open(next)
-  assert.match(await page.locator('body').innerText(), /499/)
-  await shot('guide-offer')
+  for (const path of paths) {
+    await open(path)
+    const cta = page.locator('a[href*="/kit?"]').first()
+    const next = await cta.getAttribute('href')
+    assert.equal(new URL(next, base).origin, base)
+    assert.equal(new URL(next, base).pathname, '/kit')
+    await open(next)
+    assert.match(await page.locator('body').innerText(), /499/)
+    assert.equal(new URL(next, base).searchParams.get('track'), path.split('/').at(-1))
+    assert.equal(await page.locator('#jkPlan').isVisible(), true)
+    assert.equal(await page.locator('#jkBuyer').isVisible(), false)
+    if (path === paths[0]) await shot('guide-offer')
+  }
   await open('/kit')
   await shot('kit')
   for (const width of [390, 340, 768, 1030]) {

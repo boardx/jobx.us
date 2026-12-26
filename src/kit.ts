@@ -1,3 +1,4 @@
+import { kitChannel } from './kit-events'
 import { formData, Invalid, withinQuota } from './forms'
 import { previewKit, sampleKit } from './kit-content'
 import {
@@ -85,25 +86,7 @@ async function quote(env: KitEnv, data: Input, mode: Order['provider']) {
     !/(?:^|\.)(?:example|test|invalid|localhost)$/.test(domain)
   const orgKey = await digest('org:' + domain + '|' + org)
   const buyer = await emailKey(email)
-  const via = String(data.via)
-  const channel = [
-    'guide',
-    'hire',
-    'post',
-    'board',
-    'footer',
-    'community',
-    'referral',
-    'partner',
-    'content',
-    'workshop',
-    'employer',
-    'projects',
-    'search',
-    'agent',
-  ].includes(via)
-    ? via
-    : 'direct'
+  const channel = kitChannel(data.via)
   const token = randomKey(),
     id = 'jx_' + crypto.randomUUID().replaceAll('-', ''),
     stamp = now()

@@ -9,7 +9,7 @@ export function hirePage() {
  <h1>See how candidates tackle real work</h1>
  <p>We’re testing a work sample review service for applied AI hiring. Start with one role, agree on a task and review evidence against the same criteria.</p>
  <a class="link" href="/projects?track=Engineering&via=employer">View a sample project ${icon('ArrowRight', 16)}</a></div>
- <div class="employer-bar"><span>Hiring now? Get a 45-minute exercise, 12 tests and a private scoring guide.</span><a href="/kit?via=hire" class="btn">Build an interview kit · $499</a></div><div class="offers">${offers.map((o) => `<a class="box offer" href="#request" data-offer="${o.id}"><h2>${o.name}</h2><strong>${o.price}</strong><small>${o.unit}</small><p>${o.text}</p><span class="link">Explore ${o.name} ${icon('ArrowRight', 16)}</span></a>`).join('')}</div>
+ <div class="employer-bar"><span>Interviewing this week? Try a 45-minute plan free. The complete kit costs $499.</span><a href="/kit?via=hire" class="btn">Preview a free plan</a></div><div class="offers">${offers.map((o) => `<a class="box offer" href="#request" data-offer="${o.id}"><h2>${o.name}</h2><strong>${o.price}</strong><small>${o.unit}</small><p>${o.text}</p><span class="link">Explore ${o.name} ${icon('ArrowRight', 16)}</span></a>`).join('')}</div>
  <div class="posting" id="request"><form id="posting" class="box">
  <h2>Request a pilot conversation</h2>
  <p>These are proposed prices in USD. There is no charge to register. No placement or introduction is guaranteed. Candidates choose whether to share their work. Hiring decisions stay with the employer.</p>

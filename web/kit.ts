@@ -1,3 +1,4 @@
+import { planner, setupPlanner, countPlan } from './kit-plan'
 import { openPaper } from './kit-reader'
 import { e, icon, get, request, flash } from './ui'
 const input = new URLSearchParams(location.search)
@@ -29,7 +30,6 @@ const action = <T>(path: string, body: object = { token }) => request<T>('/api/k
 const fmt = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const glyph = (iconName: Parameters<typeof icon>[0]) => icon(iconName, 19)
-const esc = (k: string, max: number, def: string) => e((input.get(k) || def).slice(0, max))
 const faq = `<section class="jkfaq"><h2>Before you buy</h2>
 <details><summary>What will the interviewer get?</summary>A role brief, a private answer key, a scoring rubric, follow-up prompts and a runnable Node.js replay. Your candidate receives a separate handout. Keep the answer key private.</details>
 <details><summary>How is my kit made?</summary>JobX maps your brief to an exercise in its scenario library. AI helps choose the variations. A guided template is used if AI is unavailable. Check that the free preview fits before paying. Your team makes the hiring decisions.</details>
@@ -70,28 +70,26 @@ function form() {
   })()
   node.innerHTML = `<div class="jkgrid">
  <div class="jkcopy"><p class="jklabel">${glyph('Layers')} FOR HIRING TEAMS</p>
- <h1>See how they solve<br><span>real AI problems.</span></h1>
- <p class="jklead">Turn one workflow into a 45-minute interview. Give every candidate the same task and your team a consistent way to review it.</p>
- <div class="jkexample"><div class="jkmini">SAMPLE CASE &nbsp; 01 / 12 <span>SUPPORT AI</span></div><h2>“Can I get a refund for A17?”</h2>
+ <h1>Plan a 45-minute<br> <span>AI interview.</span></h1>
+ <p class="jklead">Start with a free agenda for your role. For $499, get the candidate handout, 12 practice cases and a private guide for your panel.</p>
+ <div class="jkexample"><div class="jkmini">FREE EXERCISE <span>SUPPORT AI</span></div><h2>“Can I get a refund for A17?”</h2>
  <p>The record says the package shipped. The agent promises a refund. What should it have done?</p>
  <button class="link" id="jkSample">Read the free exercise ${glyph('ArrowUpRight')}</button></div>
- <div class="jkincludes"><h3>Included in every kit</h3>
+ <div class="jkincludes"><h3>In the $499 kit · one-time purchase</h3>
  ${['A ready-to-share candidate handout', '12 synthetic cases with a runnable replay', 'A private answer key, rubric and follow-ups'].map((s) => '<div>' + glyph('Check') + s + '</div>').join('')}</div></div>
  <form id="jkForm" class="jkbox">
- <div class="jkrow"><h2>Build your kit</h2><strong>$499 <small>USD</small></strong></div>
- <p>See your preview before paying. One role, one purchase.</p>
- <label>Role<input required name="role" list="roles" minlength="2" maxlength="90" value="${esc('role', 90, 'Forward Deployed Engineer')}"></label>
- <datalist id="roles">${['Forward Deployed Engineer', 'Solutions Engineer', 'AI Product Manager', 'AI Operations', 'AI Evaluation Analyst', 'AI Implementation Specialist'].map((v) => '<option>' + v + '</option>').join('')}</datalist>
- <div class="jkpair"><label>Level<select name="level"><option>Senior</option><option>Mid-level</option><option>Lead</option><option>Entry</option></select></label>
- <label>Skill to assess<input name="focus" list="skills" required minlength="2" maxlength="90" value="${esc('focus', 90, 'Reliability')}"></label></div>
- <datalist id="skills"><option>Reliability</option><option>Evaluation</option><option>Cost</option><option>Latency</option><option>Privacy</option></datalist>
- <label>What will this person build or improve?<textarea rows="3" name="workflow" minlength="12" maxlength="500" required placeholder="For example, stop a support assistant promising refunds without policy evidence.">${esc('workflow', 500, '')}</textarea></label>
- <small>Use a general description. Omit personal and confidential details.</small>
+ ${planner(input)}
+ <fieldset id="jkBuyer" disabled hidden>
+ <legend class="jklabel">${needsBrief ? 'Payment recovery' : '03 &nbsp; / &nbsp; Formal quote'}</legend>
+ <div class="jkrow"><h2 tabindex="-1">${needsBrief ? 'Link your purchase' : 'Review your kit'}</h2><strong>$499 <small>USD</small></strong></div>
+ <p id="jkReview"></p>
+ ${needsBrief ? 'Your payment is already recorded. You will not be charged again.' : '<button type="button" class="link" id="jkBack">Back to free plan</button><p>Check the exact exercise before you pay. The quote lasts seven days.</p>'}
  <div class="jkpair"><label>Organization<input name="organization" required minlength="2" maxlength="90" autocomplete="organization"></label><label>Hiring timeline<select name="timeline"><option value="now">Within 30 days</option><option value="quarter">1–3 months</option><option value="research">Exploring</option></select></label></div>
  <label>Work email<input name="email" type="email" required maxlength="180" autocomplete="email" value="${e(email)}"></label>
  <label class="jkcheck"><input type="checkbox" name="authority" required> I can approve a $499 purchase for this team.</label>
  <label class="jkcheck"><input type="checkbox" name="consent" required><span>I agree to the <a class="link" href="/privacy#kit" target="_blank">purchase and privacy terms</a> and will save my private access link.</span></label>
- <button type="submit" class="btn">${needsBrief ? 'Link my payment' : 'Preview my kit'} ${glyph('ArrowRight')}</button>
+ <button type="submit" class="btn">${needsBrief ? 'Link my payment' : 'Get my quote'} ${glyph('ArrowRight')}</button>
+ </fieldset>
  <div role="alert" id="jkError"></div>
  ${old ? '<button type="button" id="jkRecent" class="link">Reopen last order on this device</button>' : ''}
  </form></div>`
@@ -102,22 +100,27 @@ function form() {
     })
   act('#jkSample', async () => {
     const r = await request<{ markdown: string }>('/api/kit/sample')
+    countPlan('sample', from)
     const { showDialog } = await import('./ui')
     showDialog('<div class="jksample"><h2>Free exercise</h2><pre>' + e(r.markdown) + '</pre></div>')
   })
   const f = get<HTMLFormElement>('#jkForm')
+  const ready = setupPlanner(f, input.get('via') || 'direct', needsBrief, file)
   f.onsubmit = async (ev) => {
     ev.preventDefault()
-    const b = get<HTMLButtonElement>('#jkForm button[type=submit]')
+    if (!ready()) return
+    const b = get<HTMLButtonElement>('#jkBuyer button[type=submit]')
     if (b.disabled) return
     b.disabled = true
     const data = Object.fromEntries(new FormData(f))
+    if (!data.role) data.role = data.customRole
+    delete data.customRole
     email = String(data.email)
     try {
       const o = await action<Kit>('quote', {
         ...data,
-        authority: true,
-        consent: true,
+        authority: data.authority === 'on',
+        consent: data.consent === 'on',
         via: from,
         previousToken,
       })
@@ -203,6 +206,7 @@ function render(o: Kit) {
     await refresh()
   })
   act('#jkAnother', async () => {
+    if (content) countPlan('repeat', from)
     previousToken = token
     token = ''
     history.replaceState(null, '', '/kit')

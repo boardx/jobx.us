@@ -1,3 +1,4 @@
+import { kitActions, kitChannel, kitChannels } from './kit-events'
 import { kitRoute } from './kit'
 import { drainOrders, purgeKits } from './kit-payments'
 import { runWatch, watchStatus } from './watch'
@@ -25,13 +26,13 @@ function html(path: string, page: JobPage, job: Job | null, focus: Job | null) {
   const title = job ? job.title + ' at ' + job.company : headings[path]
   const about =
     path === '/kit'
-      ? 'Build a role-specific AI interview exercise in 45 minutes. Get a candidate handout, 12 test cases and a private evaluation guide. One-time $499.'
+      ? 'Preview a 45-minute AI interview plan without an email. Get a ready-to-run kit for one role with 12 cases and a private guide for $499 once.'
       : job
         ? job.location + ' · ' + job.description
         : 'Explore global AI jobs, discover new careers and get a personal plan to move into AI with JobX.'
   const seo =
     path === '/kit'
-      ? '<h1>AI interview kit for hiring teams</h1><p>One role, a candidate exercise, 12 tests and a private interviewer guide. $499 USD, once.</p><a href="/interview-guides">Browse sample questions</a>'
+      ? '<h1>AI interview kit for hiring teams</h1><p>Plan a 45-minute interview free without email. The full kit includes 12 cases, a handout and a private guide. $499 USD, once.</p><a href="/interview-guides">Browse sample questions</a>'
       : job
         ? `<h1>${esc(job.title)}</h1><p>${esc(job.company)} · ${esc(job.location)}</p><p>${esc(job.description)}</p><a href="${esc(job.url)}" rel="noopener nofollow">Apply on employer site</a>`
         : path === '/paths'
@@ -77,6 +78,16 @@ async function router(request: Request, env: Env, ctx: ExecutionContext): Promis
     url.hostname = 'jobx.us'
     return Response.redirect(url.href, 308)
   }
+  if (path === '/api/kit/activity' && request.method === 'POST') {
+    const data = await formData(request)
+    const action = kitActions.find((a) => a === data.action)
+    const channel = kitChannels.find((c) => c === data.channel)
+    if (!action || !channel || Object.keys(data).length !== 2) throw new Invalid('Invalid activity.')
+    const ip = request.headers.get('CF-Connecting-IP') ?? 'local'
+    if (!(await withinQuota(db, 'plan:' + ip, 60, 3600))) throw new Invalid('Activity limit.', 429)
+    count('kit_step_' + action + '_' + channel)
+    return Response.json({ received: true })
+  }
   if (path.startsWith('/api/kit/') || path.startsWith('/kit/demo')) return kitRoute(request, env, ctx, url)
   if (request.method === 'GET' || request.method === 'HEAD') {
     if (path === '/api/status') return watchStatus(env)
@@ -85,27 +96,7 @@ async function router(request: Request, env: Env, ctx: ExecutionContext): Promis
       return guidePage(path, db)
     }
     if (path === '/kit' && request.method === 'GET') {
-      const channel = url.searchParams.get('via') || 'direct'
-      count(
-        'kit_entry_' +
-          ([
-            'guide',
-            'hire',
-            'post',
-            'board',
-            'footer',
-            'community',
-            'referral',
-            'partner',
-            'content',
-            'workshop',
-            'employer',
-            'projects',
-            'agent',
-          ].includes(channel)
-            ? channel
-            : 'direct'),
-      )
+      count('kit_entry_' + kitChannel(url.searchParams.get('via')))
     }
     if (path === '/api/health') {
       const status = await db

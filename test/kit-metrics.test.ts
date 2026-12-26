@@ -176,3 +176,14 @@ test('aggregate delivery latency, backlog, support actions and allowlisted sourc
   assert.equal(traffic.length, 2)
   assert.equal(r.channels[1].channel, 'other')
 })
+
+test('count the first checkout start per live order even after it leaves checkout', (t) => {
+  const { db, add, report } = fixture(t)
+  add('paid')
+  add('demo', { provider: 'demo' })
+  const start = db.prepare("INSERT INTO kit_events(order_id, kind, at) VALUES(?, 'checkout', ?)")
+  for (const id of ['paid', 'paid', 'demo']) start.run(id, iso(now - 3600001))
+  const r = report().periods.rolling30
+  assert.equal(r.checkout_starts, 1)
+  assert.equal(r.channels[0].checkout_starts, 1)
+})

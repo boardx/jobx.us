@@ -317,13 +317,18 @@ async function checkPaper(page, view, source, token) {
 async function fillQuote(page, values) {
   const form = page.locator('form').filter({ has: page.locator('[name=workflow]') })
   for (const key of ['role', 'workflow', 'focus', 'level', 'organization', 'email', 'timeline']) {
+    if (key === 'organization') {
+      assert.equal(await form.locator('[name=email]').isVisible(), false)
+      await form.locator('#jkPlan').click()
+      await form.locator('#jkDetails').click()
+    }
     const input = form.locator('[name=' + key + ']')
     const tag = await input.evaluate((el) => el.tagName)
     if (tag === 'SELECT') await input.selectOption(values[key])
     else await input.fill(values[key])
   }
   for (const key of ['authority', 'consent']) await form.locator('[name=' + key + ']').check()
-  return submit(page, 'quote', form.locator('button[type=submit]'))
+  return submit(page, 'quote', form.locator('#jkBuyer button[type=submit]'))
 }
 
 async function browserFlow(browser) {
@@ -346,6 +351,46 @@ async function browserFlow(browser) {
   assert.doesNotMatch(excerpt, /## Interviewer guide|Reference decisions|12\/12/)
   await page.keyboard.press('Escape')
   await page.locator('dialog[open]').waitFor({ state: 'hidden' })
+  const calls = []
+  page.on('request', (r) => {
+    if (r.method() === 'POST') calls.push([new URL(r.url()).pathname, r.postData()])
+  })
+  await page.selectOption('[name=role]', 'AI Evaluation Analyst')
+  assert.match(await page.inputValue('[name=workflow]'), /invoice/)
+  await page.fill('[name=workflow]', 'Keep this local only ABC-test: evaluate invoice mistakes')
+  await page.click('#jkPlan')
+  await page.locator('#jkOutline h2').waitFor()
+  assert.match(await page.innerText('#jkOutline'), /Invoice support/)
+  assert.equal(await page.locator('.jktimes li').count(), 5)
+  assert.equal(await page.locator('[name=email]').isVisible(), false)
+  await screenshot(page, 'plan')
+  await page.click('#jkBudget summary')
+  await page.fill('#jkCount', '10')
+  assert.match(await page.innerText('#jkCost'), /49\.90/)
+  await page.fill('#jkCount', '0')
+  assert.match(await page.innerText('#jkCost'), /whole number/)
+  await page.click('#jkApproval summary')
+  const note = await page.inputValue('#jkApproval textarea')
+  assert.match(note, /via=referral&track=ai-evaluation-analyst/)
+  assert.doesNotMatch(note, /ABC-test|#access=|@/)
+  const plan = await download(page, page.locator('#jkExport'))
+  assert.match(plan, /AI Evaluation Analyst/)
+  assert.doesNotMatch(plan, /ABC-test|#access=|@/)
+  await page.click('#jkDetails')
+  assert(await page.locator('[name=email]').isVisible())
+  await page.click('#jkBack')
+  await page.click('#jkEdit')
+  assert.match(await page.inputValue('[name=workflow]'), /ABC-test/)
+  await page.selectOption('[name=role]', '')
+  await page.fill('[name=customRole]', 'Designer')
+  await page.fill('[name=workflow]', 'Plan a workshop about drawing')
+  await page.click('#jkPlan')
+  assert.match(await page.innerText('#jkOutline'), /No matching workflow/)
+  await page.click('#jkEdit')
+  assert(calls.some(([path]) => path === '/api/kit/activity'))
+  assert(calls.every(([path, body]) => path === '/api/kit/activity' && !/ABC-test|workflow|@/.test(body)))
+  assert.equal(page.url().includes('#access'), false)
+  evidence.push('Free plan, approval handoff, cost, mismatch, privacy and editing before a quote')
   const quote = await fillQuote(page, brief)
   checkPreview(quote)
   assert.equal((await status(quote.token)).state, 'quoted')
@@ -391,6 +436,7 @@ async function browserFlow(browser) {
   await post('accept', { token: quote.token })
   assert.equal((await status(quote.token)).state, 'accepted')
   await receiver.click('#jkAnother')
+  await screenshot(receiver, 'mobile-brief')
   const repeatQuote = await fillQuote(receiver, {
     ...brief,
     workflow: 'Resolve missing policies for support ticket refunds',

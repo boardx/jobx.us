@@ -221,3 +221,42 @@ test('project analytics count known actions but never store notes or arbitrary c
   assert.equal((await request('/api/activity', { action: 'other' })).status, 400)
   assert.equal(sql.prepare('SELECT metric FROM daily').get()!.metric, 'project_export_direct')
 })
+
+test('Kit analytics enforce the origin, event schema and independent quota without storing brief text', async () => {
+  const { request, sql } = site()
+  const event = { action: 'plan', channel: 'guide' }
+  const url = '/api/kit/activity'
+  assert.equal((await request(url, event, 'https://outside.example')).status, 403)
+  for (const invalid of [
+    { ...event, workflow: 'PRIVATE' },
+    { ...event, action: 'arbitrary' },
+    { ...event, channel: 'PRIVATE' },
+  ])
+    assert.equal((await request(url, invalid)).status, 400)
+  for (let i = 0; i < 60; i++) assert.equal((await request(url, event)).status, 200)
+  assert.equal((await request(url, event)).status, 429)
+  assert.deepEqual(
+    sql
+      .prepare('SELECT metric,total FROM daily')
+      .all()
+      .map((r) => [r.metric, r.total]),
+    [['kit_step_plan_guide', 60]],
+  )
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM kit_orders').get()?.n, 0)
+  assert.equal((await request('/api/activity', { action: 'project_start', channel: 'direct' })).status, 200)
+})
+
+test('The guide index, sitemap and six free guides use only public example links', async () => {
+  const { request } = site()
+  const index = await (await request('/interview-guides')).text()
+  const xml = await (await request('/sitemap.xml')).text()
+  const slugs = new Set([...index.matchAll(/href="\/interview-guides\/([a-z-]+)"/g)].map((m) => m[1]))
+  assert.equal(slugs.size, 6)
+  for (const slug of slugs) {
+    assert.ok(xml.includes('/interview-guides/' + slug + '<'))
+    const detail = await (await request('/interview-guides/' + slug)).text()
+    assert.equal(detail.match(/<strong>Follow-up/g)?.length, 3)
+    assert.ok(detail.includes('href="/kit?via=guide&amp;track=' + slug + '"'))
+    assert.doesNotMatch(detail, /checkoutUrl|#access=|buy\.stripe\.com|kit_catalogues/)
+  }
+})

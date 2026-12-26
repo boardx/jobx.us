@@ -26,7 +26,11 @@ const guides = [
   'solutions-engineer',
   'ai-product-manager',
   'ai-operations',
+  'ai-evaluation-analyst',
+  'ai-implementation-specialist',
 ]
+const actions = ['sample', 'plan', 'edit', 'approval', 'budget', 'details', 'mismatch', 'export', 'repeat']
+const steps = actions.flatMap((action) => channels.map((channel) => 'kit_step_' + action + '_' + channel))
 const literalList = (values) => values.map((v) => "'" + v + "'").join(',')
 const iso = (ms) => new Date(ms).toISOString()
 const day = 86400000
@@ -49,15 +53,18 @@ export function kitMetricsQueries(now = Date.now()) {
       FROM kit_payments p LEFT JOIN kit_reversals r ON r.intent=p.intent
       WHERE p.provider='live' AND p.amount=49900 AND p.paid_at<='${at}' AND julianday(p.paid_at) IS NOT NULL
         AND p.event_id!='' AND p.session_hash!='' AND p.intent!=''
+    ), starts AS (
+      SELECT order_id,min(at) started_at FROM kit_events
+      WHERE kind='checkout' AND at<='${at}' GROUP BY order_id
     ), orders AS (
       SELECT o.id,o.previous_id,nullif(o.org_hash,'') org,o.created_at,o.state,o.qualified,
         CASE WHEN o.channel IN (${literalList(channels)}) THEN o.channel ELSE 'other' END channel,
-        o.help_at,o.refund_requested_at,o.attempts,o.mode,o.updated_at,
+        s.started_at,o.help_at,o.refund_requested_at,o.attempts,o.mode,o.updated_at,
         p.amount,
         CASE WHEN p.reversal IS NULL AND o.state IN ('paid','building','blocked','ready','accepted')
           AND o.paid_at=p.paid_at THEN p.paid_at END paid,
         o.delivered_at,o.accepted_at
-      FROM kit_orders o LEFT JOIN payments p ON p.order_id=o.id
+      FROM kit_orders o LEFT JOIN starts s ON s.order_id=o.id LEFT JOIN payments p ON p.order_id=o.id
       WHERE o.provider='live' AND o.version='interview_kit_499_v1' AND o.price=49900 AND o.created_at<='${at}'
     ), valid AS (
       SELECT *,CASE WHEN state IN ('ready','accepted') AND delivered_at>=paid AND delivered_at<='${at}'
@@ -78,6 +85,7 @@ export function kitMetricsQueries(now = Date.now()) {
     `coalesce(sum(${expr}) FILTER(WHERE ${condition}),0) AS ${name}`
   const flow = [
     count(during('created_at'), 'quotes'),
+    count(during('started_at'), 'checkout_starts'),
     count(during('created_at') + ' AND qualified=1', 'self_qualified_orgs', 'DISTINCT org'),
     ...['paid', 'ready', 'accepted'].flatMap((k) => [
       count(during(k), k),
@@ -103,7 +111,7 @@ export function kitMetricsQueries(now = Date.now()) {
       ${count(during('paid') + " AND state='blocked'", 'blocked_without_reversal')}
       FROM periods LEFT JOIN activity ON 1 GROUP BY period`,
     `${base} SELECT period,channel,${flow} FROM periods JOIN activity
-       ON ${['created_at', 'paid', 'ready', 'accepted'].map(during).join(' OR ')}
+       ON ${['created_at', 'started_at', 'paid', 'ready', 'accepted'].map(during).join(' OR ')}
        GROUP BY period,channel ORDER BY period,channel`,
     `${base} SELECT period,
       ${count(during('p.paid_at'), 'notifications')},
@@ -125,7 +133,7 @@ export function kitMetricsQueries(now = Date.now()) {
       (SELECT count(*) FROM payments p LEFT JOIN orders o ON o.id=p.order_id WHERE o.id IS NULL AND p.reversal IS NULL) AS unmatched_open
       FROM activity`,
     `SELECT metric,sum(total) requests FROM daily WHERE day BETWEEN '${iso(now - 29 * day).slice(0, 10)}' AND '${at.slice(0, 10)}'
-      AND metric IN (${literalList([...channels.map((c) => 'kit_entry_' + c), ...guides.map((g) => 'guide_' + g)])}) GROUP BY metric ORDER BY metric`,
+      AND metric IN (${literalList([...channels.map((c) => 'kit_entry_' + c), ...guides.map((g) => 'guide_' + g), ...steps])}) GROUP BY metric ORDER BY metric`,
   ]
 }
 
